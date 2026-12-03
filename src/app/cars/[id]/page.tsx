@@ -11,6 +11,7 @@ import { formatEgpLocalized, formatNumber, indexableListingStatuses, listingStat
 import { cookies } from 'next/headers';
 import { translate, translateEnum } from '@/lib/i18n';
 import { LocalizedUserContent } from '@/components/localized-user-content';
+import { ContactCard } from '@/components/contact-card';
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -129,9 +130,7 @@ export default async function CarDetailPage({ params }: Props) {
             </div>
 
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <a href="tel:01090886364" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--brand)] px-4 font-bold text-white transition-opacity hover:opacity-90">
-                <Phone size={18} aria-hidden="true" /> {t('اتصل الآن')}
-              </a>
+              <ContactCard advertiserName={listing.advertiser_name} advertiserPhone={listing.advertiser_phone}/>
               <Link href="/contact" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--line)] px-4 font-bold text-[var(--ink)]">
                 <Phone size={18} aria-hidden="true" /> {t('تواصل معنا')}
               </Link>

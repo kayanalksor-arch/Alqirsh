@@ -8,13 +8,17 @@ export type PublicCar = {
   price: number | null; daily_price: number | null; weekly_price: number | null; monthly_price: number | null;
   location: string | null; fuel_type: string | null; transmission: string | null; mileage: number | null;
   color: string | null; image_url: string | null; status: string | null; condition: string | null; created_at: string | null;
+  advertiser_name: string | null; advertiser_phone: string | null; listing_source: string | null;
 };
 
 export type PublicProperty = {
   id: string; title: string; description: string | null; property_type: string | null; price: number | null;
   location: string | null; address: string | null; map_url: string | null; area: number | null;
   bedrooms: number | null; bathrooms: number | null; facade: string | null; status: string | null; updated_at?: string | null;
+  advertiser_name?: string | null; advertiser_phone?: string | null; listing_source?: string | null;
 };
+
+export type PublicAdvertiser = { advertiser_name: string | null; advertiser_phone: string | null; listing_source: string | null };
 
 export type PublicPropertyCard = PublicProperty & { listingType: 'sale' | 'rental'; images: string[] };
 
@@ -24,18 +28,18 @@ export const getPublicCar = cache(async (id: string): Promise<PublicCar | null> 
   if (!isSupabaseConfigured) return null;
   const db = createPublicClient();
   const { data, error } = await db.from('vehicle_listings')
-    .select('id,title,description,listing_type,brand,model,variant,year,price,daily_price,weekly_price,monthly_price,location,fuel_type,transmission,mileage,color,image_url,status,condition,created_at')
+    .select('id,title,description,listing_type,brand,model,variant,year,price,daily_price,weekly_price,monthly_price,location,fuel_type,transmission,mileage,color,image_url,status,condition,created_at,advertiser_name,advertiser_phone,listing_source')
     .eq('id', id).in('status', publicStatuses).maybeSingle();
   if (error) throw error;
   return data as PublicCar | null;
 });
 
-export const getPublicPropertyPageData = cache(async (id: string, listingType: 'sale' | 'rental'): Promise<{ property: PublicProperty; images: string[] } | null> => {
+export const getPublicPropertyPageData = cache(async (id: string, listingType: 'sale' | 'rental'): Promise<{ property: PublicProperty & PublicAdvertiser; images: string[] } | null> => {
   if (!isSupabaseConfigured) return null;
   const db = createPublicClient();
   const table = listingType === 'rental' ? 'rental_offers' : 'sale_offers';
   const { data, error } = await db.from(table)
-    .select('id,title,description,property_type,price,location,address,map_url,area,bedrooms,bathrooms,facade,status,updated_at')
+    .select('id,title,description,property_type,price,location,address,map_url,area,bedrooms,bathrooms,facade,status,updated_at,advertiser_name,advertiser_phone,listing_source')
     .eq('id', id).in('status', publicStatuses).maybeSingle();
   if (error) throw error;
   if (!data) return null;
@@ -43,14 +47,14 @@ export const getPublicPropertyPageData = cache(async (id: string, listingType: '
     .select('image_url,image_path,sort_order').eq('property_id', id).eq('property_type', listingType).order('sort_order');
   if (mediaError) throw mediaError;
   const images = (media ?? []).map((image) => image.image_url || db.storage.from('listing-images').getPublicUrl(image.image_path).data.publicUrl);
-  return { property: data as PublicProperty, images };
+  return { property: data as PublicProperty & PublicAdvertiser, images };
 });
 
 export const getPublicCars = cache(async (view: 'all' | 'sale' | 'rent'): Promise<PublicCar[]> => {
   if (!isSupabaseConfigured) return [];
   const db = createPublicClient();
   let query = db.from('vehicle_listings')
-    .select('id,title,description,listing_type,brand,model,variant,year,price,daily_price,weekly_price,monthly_price,location,fuel_type,transmission,mileage,color,image_url,status,condition,created_at')
+    .select('id,title,description,listing_type,brand,model,variant,year,price,daily_price,weekly_price,monthly_price,location,fuel_type,transmission,mileage,color,image_url,status,condition,created_at,advertiser_name,advertiser_phone,listing_source')
     .in('status', publicStatuses).order('created_at', { ascending: false });
   if (view !== 'all') query = query.eq('listing_type', view);
   const { data, error } = await query;
@@ -65,7 +69,7 @@ export const getPublicProperties = cache(async (view: 'all' | 'sale' | 'rent'): 
   const groups = await Promise.all(types.map(async (type) => {
     const table = type === 'rental' ? 'rental_offers' : 'sale_offers';
     const { data, error } = await db.from(table)
-      .select('id,title,description,property_type,price,location,address,map_url,area,bedrooms,bathrooms,facade,status,updated_at')
+      .select('id,title,description,property_type,price,location,address,map_url,area,bedrooms,bathrooms,facade,status,updated_at,advertiser_name,advertiser_phone,listing_source')
       .in('status', publicStatuses).order('created_at', { ascending: false });
     if (error) throw error;
     const rows = (data ?? []) as PublicProperty[];

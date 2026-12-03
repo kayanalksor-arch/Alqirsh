@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { DashboardShell } from '@/components/dashboard-shell';
 import { VehicleManager } from '@/components/vehicle-manager';
+import { ListingReviewQueue } from '@/components/listing-review-queue';
 
 export default async function DashboardCarsPage() {
   const db = await createClient();
@@ -15,6 +16,7 @@ export default async function DashboardCarsPage() {
     db.from('vehicle_listings').select('*', { count: 'exact', head: true }).eq('status', 'reserved').then(r => r.count ?? 0),
     db.from('vehicle_listings').select('*', { count: 'exact', head: true }).eq('status', 'archived').then(r => r.count ?? 0),
   ]);
+  const { data: pendingVehicles } = await db.from('vehicle_listings').select('id,title,advertiser_name,advertiser_phone,created_at').eq('listing_source','user').eq('status','pending_review').order('created_at',{ascending:false});
 
   return (
     <DashboardShell>
@@ -23,6 +25,7 @@ export default async function DashboardCarsPage() {
         <h1 className="mt-1 text-2xl font-black">السيارات</h1>
         <p className="mt-2 text-sm text-[var(--muted)]">أضف السيارات وعدّلها وأدر إعلاناتها للبيع والإيجار.</p>
       </header>
+      <div className="px-5 lg:px-9"><ListingReviewQueue initialItems={(pendingVehicles??[]).map(row=>({...row,kind:'vehicle' as const}))}/></div>
 
       <main className="dashboard-content space-y-6">
         {/* Statistics Cards */}

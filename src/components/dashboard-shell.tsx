@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Activity, BookOpen, Building2, CarFront, CircleHelp, ClipboardList, FileText, Globe2, Handshake, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Search, Settings, Shield, UserRound, Users, Wrench, X, Home } from 'lucide-react';
+import { Activity, BookOpen, Building2, CarFront, CircleHelp, ClipboardList, FileText, Globe2, Handshake, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Search, Settings, Shield, UserRound, Users, Wrench, X, Home, Megaphone } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { LogoutButton } from '@/components/logout-button';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -28,6 +28,7 @@ const groups: NavGroup[] = [
   ] },
   { id: 'account', ar: 'حسابي', en: 'My account', items: [
     { href: '/dashboard/profile', ar: 'بياناتي الشخصية', en: 'My profile', icon: UserRound, permissions: ['__dashboard_profile'] },
+    { href: '/dashboard/my-listings', ar: 'إعلاناتي', en: 'My listings', icon: Megaphone, permissions: ['__my_listings'] },
   ] },
   { id: 'policies', ar: 'الشروط والسياسات', en: 'Terms and policies', items: [
     { href: '/terms', ar: 'الشروط والأحكام', en: 'Terms and conditions', icon: FileText },
@@ -37,8 +38,8 @@ const groups: NavGroup[] = [
   ] },
   { id: 'admin', ar: 'الإدارة حسب الصلاحيات', en: 'Administration', items: [
     { href: '/dashboard', ar: 'لوحة التحكم', en: 'Dashboard', icon: LayoutDashboard },
-    { href: '/dashboard/properties', ar: 'إدارة العقارات', en: 'Manage properties', icon: Building2, permissions: ['properties_sale_view','properties_sale_create','properties_sale_update','properties_sale_delete','properties_rent_view','properties_rent_create','properties_rent_update','properties_rent_delete'] },
-    { href: '/dashboard/cars', ar: 'إدارة السيارات', en: 'Manage cars', icon: CarFront, permissions: ['cars_sale_view','cars_sale_create','cars_sale_update','cars_sale_delete','cars_rent_view','cars_rent_create','cars_rent_update','cars_rent_delete'] },
+    { href: '/dashboard/properties', ar: 'إدارة العقارات', en: 'Manage properties', icon: Building2, permissions: ['properties_sale_view','properties_sale_create','properties_sale_update','properties_sale_delete','properties_rent_view','properties_rent_create','properties_rent_update','properties_rent_delete','__review_listings'] },
+    { href: '/dashboard/cars', ar: 'إدارة السيارات', en: 'Manage cars', icon: CarFront, permissions: ['cars_sale_view','cars_sale_create','cars_sale_update','cars_sale_delete','cars_rent_view','cars_rent_create','cars_rent_update','cars_rent_delete','__review_listings'] },
     { href: '/dashboard/requests', ar: 'طلبات العملاء', en: 'Customer requests', icon: ClipboardList, permissions: ['properties_requests_view','properties_requests_manage'] },
     { href: '/dashboard/property-management', ar: 'إدارة الأملاك', en: 'Property management', icon: Wrench, permissions: ['properties_management_view'] },
     { href: '/dashboard/users', ar: 'إدارة المستخدمين', en: 'Manage users', icon: Users, adminOnly: true },
@@ -127,14 +128,15 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         const { count } = await db.from('requests').select('id', { count: 'exact', head: true }).in('status', ['new', 'pending']);
         pendingCount = count ?? 0;
       }
-      const role = admin ? (en ? 'Administrator' : 'مدير النظام') : profile.role === 'property_manager' ? (en ? 'Property manager' : 'مدير الأملاك') : (en ? 'Staff member' : 'موظف');
+      const role = admin ? (en ? 'Administrator' : 'مدير النظام') : profile.role === 'property_manager' ? (en ? 'Property manager' : 'مدير الأملاك') : profile.role === 'member' ? (en ? 'Customer' : 'مستخدم') : (en ? 'Staff member' : 'موظف');
       setIdentity({ name: profile.full_name || user.user_metadata.full_name || user.email || (en ? 'User' : 'مستخدم'), email: user.email ?? '', role, avatar: profile.avatar_url || user.user_metadata.avatar_url || user.user_metadata.picture || null });
       const dashboardItems = groups.find((group) => group.id === 'admin')!.items.filter((item) => {
         if (item.href === '/dashboard') return admin || anyPermission;
+        if (item.permissions?.includes('__review_listings') && !admin) return has(item.permissions.filter(key=>key!=='__review_listings'));
         if (item.adminOnly) return admin;
         return !item.permissions || has(item.permissions);
       });
-      const accountItems = groups.find((group) => group.id === 'account')!.items.filter((item) => item.href !== '/dashboard/profile' || admin || anyPermission);
+      const accountItems = groups.find((group) => group.id === 'account')!.items;
       if (live) {
         setVisibleItems([...groups.filter((group) => group.id !== 'admin' && group.id !== 'account').flatMap((group) => group.items), ...accountItems, ...dashboardItems]);
         setPendingRequestCount(pendingCount);

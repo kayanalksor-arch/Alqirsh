@@ -34,9 +34,11 @@ export async function GET(request: NextRequest) {
   const canCars = any(p, ['cars_sale_view','cars_sale_create','cars_sale_update','cars_sale_delete','cars_rent_view','cars_rent_create','cars_rent_update','cars_rent_delete']);
   const canProperties = any(p, ['properties_sale_view','properties_sale_create','properties_sale_update','properties_sale_delete','properties_rent_view','properties_rent_create','properties_rent_update','properties_rent_delete']);
   const hasAnyPermission = Boolean(p && Object.entries(p).some(([key, value]) => !['user_id','updated_at','updated_by'].includes(key) && value === true));
+  const isMember = profile.role === 'member';
   const hasAccess = (path: string) => admin
     || (path === '/dashboard' && hasAnyPermission)
     || (path === '/dashboard/profile' && hasAnyPermission)
+    || ((path === '/dashboard/my-listings' || path.startsWith('/dashboard/my-listings/')) && isMember)
     || ((path === '/dashboard/cars' || path.startsWith('/dashboard/cars/')) && canCars)
     || (path === '/dashboard/sales' && any(p, ['cars_sale_view','cars_sale_create','cars_sale_update','cars_sale_delete']))
     || (path === '/dashboard/rentals' && any(p, ['cars_rent_view','cars_rent_create','cars_rent_update','cars_rent_delete']))
@@ -47,7 +49,7 @@ export async function GET(request: NextRequest) {
     || (path.startsWith('/dashboard/users') && admin);
   if (requestedSafe.startsWith('/dashboard') && !hasAccess(requestedSafe)) await db.rpc('record_denied_admin_access', { p_path: requestedSafe });
 
-  let destination = '/';
+  let destination = isMember ? '/dashboard/my-listings' : '/';
   if (requestedSafe === '/auth/update-password') destination = requestedSafe;
   else if (requestedSafe.startsWith('/dashboard') && hasAccess(requestedSafe)) destination = requestedSafe;
   else if (admin) destination = '/dashboard';

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { MapPin, Phone } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import { PublicHeader } from '@/components/public-header';
 import { PublicFooter } from '@/components/public-footer';
 import { ImageLightbox } from '@/components/image-lightbox';
@@ -11,6 +11,7 @@ import { formatEgpLocalized, indexableListingStatuses, listingStatusClass, listi
 import { cookies } from 'next/headers';
 import { translate, translateEnum } from '@/lib/i18n';
 import { LocalizedUserContent } from '@/components/localized-user-content';
+import { ContactCard } from '@/components/contact-card';
 
 type PropertyDetailsPageProps = {
   params: Promise<{ id: string }>;
@@ -134,9 +135,7 @@ export default async function PropertyDetailsPage({ params, searchParams }: Prop
               <p className="eyebrow">{t('الوصف')}</p>
               <p className="mt-3 whitespace-pre-wrap text-sm leading-8 text-[var(--muted)]"><LocalizedUserContent value={property.description} /></p>
             </div>}
-            <a href="tel:01090886364" className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--brand)] px-4 font-bold text-white transition-opacity hover:opacity-90">
-              <Phone size={18} aria-hidden="true" /> {t('اتصل الآن')}
-            </a>
+            <div className="mt-6"><ContactCard advertiserName={property.advertiser_name} advertiserPhone={property.advertiser_phone}/></div>
           </section>
         </div>
       </section><PublicFooter />
