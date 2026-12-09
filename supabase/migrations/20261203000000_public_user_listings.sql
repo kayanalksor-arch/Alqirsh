@@ -60,7 +60,6 @@ drop policy if exists manager_listing_access on public.sale_offers;
 drop policy if exists manager_listing_access on public.rental_offers;
 drop policy if exists public_active_listings on public.sale_offers;
 drop policy if exists public_active_listings on public.rental_offers;
-create policy sale_offers_public_published on public.sale_offers for select to anon, authenticated using (status in ('available','reserved'));
 create policy rental_offers_public_published on public.rental_offers for select to anon, authenticated using (status in ('available','reserved'));
 drop policy if exists sale_offer_permission_read on public.sale_offers;
 drop policy if exists rental_offer_permission_read on public.rental_offers;
