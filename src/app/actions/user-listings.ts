@@ -74,7 +74,7 @@ export async function saveUserListing(form: FormData) {
     ? await db.from(tables[kind]).update(payload).eq('id', id).select('id').maybeSingle()
     : await db.from(tables[kind]).insert(payload).select('id').single();
   if (result.error || !result.data) { console.error('تعذر حفظ إعلان المستخدم.', result.error); throw new Error('تعذر حفظ الإعلان. راجع البيانات وحاول مرة أخرى.'); }
-  revalidatePath('/dashboard'); revalidatePath('/dashboard/my-listings'); revalidatePath('/');
+  revalidatePath('/dashboard'); revalidatePath('/dashboard/my-listings'); revalidatePath('/add-listing'); revalidatePath('/');
   return result.data.id as string;
 }
 
@@ -84,7 +84,7 @@ export async function deleteUserListing(kind: ListingKind, id: string) {
   const { data, error } = await db.from(tables[kind]).update({ status: 'archived', updated_at: new Date().toISOString() })
     .eq('id', id).eq('created_by', user.id).eq('listing_source', 'user').select('id').maybeSingle();
   if (error || !data) throw new Error('تعذر حذف الإعلان أو أنه لم يعد متاحاً.');
-  revalidatePath('/dashboard/my-listings'); revalidatePath('/');
+  revalidatePath('/dashboard/my-listings'); revalidatePath('/add-listing'); revalidatePath('/');
 }
 
 export async function updateMyProfile(form: FormData) {

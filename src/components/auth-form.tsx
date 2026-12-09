@@ -11,7 +11,14 @@ import { createClient } from '@/lib/supabase/client';
 
 type Mode = 'login' | 'signup' | 'forgot' | 'reset';
 
-export function AuthForm({ mode, notice }: { mode: Mode; notice?: string }) {
+function safeAuthTarget(requested: string | null) {
+  if (requested === '/add-listing') return requested;
+  if (requested === '/dashboard' || requested?.startsWith('/dashboard/')) return requested;
+  if (requested?.startsWith('/trips/')) return requested;
+  return null;
+}
+
+export function AuthForm({ mode, notice, next: redirectTarget }: { mode: Mode; notice?: string; next?: string }) {
   const router = useRouter();
   const { locale } = useLanguage();
   const en = locale === 'en';
@@ -29,9 +36,9 @@ export function AuthForm({ mode, notice }: { mode: Mode; notice?: string }) {
 
   const passwordStrength = password.length < 8 ? 0 : password.length >= 12 && /[A-Z]/.test(password) && /[a-z]/.test(password) && /\d/.test(password) ? 3 : /[A-Za-z]/.test(password) && /\d/.test(password) ? 2 : 1;
   const redirectAfterAuth = () => {
-    const requested = new URLSearchParams(window.location.search).get('next');
-    const next = requested?.startsWith('/dashboard') && !requested.startsWith('//') ? requested : requested?.startsWith('/trips/') && !requested.startsWith('//') ? requested : '/';
-    router.replace(`/auth/continue?next=${encodeURIComponent(next)}`);
+    const requested = redirectTarget ?? new URLSearchParams(window.location.search).get('next');
+    const target = safeAuthTarget(requested) ?? '/';
+    router.replace(`/auth/continue?next=${encodeURIComponent(target)}`);
     router.refresh();
   };
 
@@ -55,7 +62,7 @@ export function AuthForm({ mode, notice }: { mode: Mode; notice?: string }) {
         const { data, error: authError } = await auth.signUp({
           email: email.trim().toLowerCase(), password,
           options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=%2Fdashboard%2Fmy-listings`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeAuthTarget(redirectTarget ?? new URLSearchParams(window.location.search).get('next')) ?? '/add-listing')}`,
             data: { full_name: fullName.trim(), phone: phone.trim() || null },
           },
         });
@@ -98,8 +105,8 @@ export function AuthForm({ mode, notice }: { mode: Mode; notice?: string }) {
   async function googleSignIn() {
     setError(''); setBusy(true);
     try {
-      const next = new URLSearchParams(window.location.search).get('next');
-      const safeNext = next?.startsWith('/dashboard') && !next.startsWith('//') ? next : next?.startsWith('/trips/') && !next.startsWith('//') ? next : '/';
+      const requested = redirectTarget ?? new URLSearchParams(window.location.search).get('next');
+      const safeNext = safeAuthTarget(requested) ?? '/';
       const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
       const { error: authError } = await createClient().auth.signInWithOAuth({ provider: 'google', options: { redirectTo, queryParams: { prompt: 'select_account' } } });
       if (authError) throw new Error('google');
@@ -144,7 +151,7 @@ export function AuthForm({ mode, notice }: { mode: Mode; notice?: string }) {
         {success && <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">{success}</p>}
         <button disabled={busy} className="mt-6 flex min-h-12 w-full items-center justify-center rounded-xl bg-[var(--brand)] px-4 font-bold text-white disabled:opacity-60">{busy?t('جارٍ التنفيذ…','Please wait…'):submitLabel}</button>
         {(mode === 'login' || mode === 'signup') && <><div className="my-4 flex items-center gap-3 text-xs text-[var(--muted)]"><span className="h-px flex-1 bg-[var(--line)]"/>{t('أو','OR')}<span className="h-px flex-1 bg-[var(--line)]"/></div><button type="button" disabled={busy} onClick={()=>void googleSignIn()} className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-[var(--line)] px-4 font-bold"><GoogleMark/>{t('المتابعة باستخدام Google','Continue with Google')}</button></>}
-        <div className="mt-5 text-center text-sm">{mode === 'login' ? <p>{t('ليس لديك حساب؟','New to Alqirsh?')} <Link href="/signup" className="font-bold text-[var(--brand)]">{t('إنشاء حساب','Create account')}</Link></p> : mode === 'signup' ? <p>{t('لديك حساب بالفعل؟','Already have an account?')} <Link href="/login" className="font-bold text-[var(--brand)]">{t('تسجيل الدخول','Sign in')}</Link></p> : <Link href="/login" className="font-bold text-[var(--brand)]">{t('العودة لتسجيل الدخول','Back to sign in')}</Link>}</div>
+        <div className="mt-5 text-center text-sm">{mode === 'login' ? <p>{t('ليس لديك حساب؟','New to Alqirsh?')} <Link href={`/signup${redirectTarget ? `?next=${encodeURIComponent(redirectTarget)}` : ''}`} className="font-bold text-[var(--brand)]">{t('إنشاء حساب','Create account')}</Link></p> : mode === 'signup' ? <p>{t('لديك حساب بالفعل؟','Already have an account?')} <Link href={`/login${redirectTarget ? `?next=${encodeURIComponent(redirectTarget)}` : ''}`} className="font-bold text-[var(--brand)]">{t('تسجيل الدخول','Sign in')}</Link></p> : <Link href="/login" className="font-bold text-[var(--brand)]">{t('العودة لتسجيل الدخول','Back to sign in')}</Link>}</div>
       </form>
     </section>
   </main>;

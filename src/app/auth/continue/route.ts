@@ -38,7 +38,6 @@ export async function GET(request: NextRequest) {
   const hasAccess = (path: string) => admin
     || (path === '/dashboard' && hasAnyPermission)
     || (path === '/dashboard/profile' && hasAnyPermission)
-    || ((path === '/dashboard/my-listings' || path.startsWith('/dashboard/my-listings/')) && isMember)
     || ((path === '/dashboard/cars' || path.startsWith('/dashboard/cars/')) && canCars)
     || (path === '/dashboard/sales' && any(p, ['cars_sale_view','cars_sale_create','cars_sale_update','cars_sale_delete']))
     || (path === '/dashboard/rentals' && any(p, ['cars_rent_view','cars_rent_create','cars_rent_update','cars_rent_delete']))
@@ -47,10 +46,12 @@ export async function GET(request: NextRequest) {
     || (path.startsWith('/dashboard/requests') && any(p, ['properties_requests_view','properties_requests_manage']))
     || (path.startsWith('/dashboard/activity-log') && p?.activity_logs_view === true)
     || (path.startsWith('/dashboard/users') && admin);
-  if (requestedSafe.startsWith('/dashboard') && !hasAccess(requestedSafe)) await db.rpc('record_denied_admin_access', { p_path: requestedSafe });
+  const legacyMyListings = isMember && requestedSafe === '/dashboard/my-listings';
+  if (requestedSafe.startsWith('/dashboard') && !hasAccess(requestedSafe) && !legacyMyListings) await db.rpc('record_denied_admin_access', { p_path: requestedSafe });
 
-  let destination = isMember ? '/dashboard/my-listings' : '/';
+  let destination = isMember ? '/add-listing' : '/';
   if (requestedSafe === '/auth/update-password') destination = requestedSafe;
+  else if (requestedSafe === '/add-listing' || legacyMyListings) destination = '/add-listing';
   else if (requestedSafe.startsWith('/dashboard') && hasAccess(requestedSafe)) destination = requestedSafe;
   else if (admin) destination = '/dashboard';
   else if (canCars) destination = '/dashboard/cars';

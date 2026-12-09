@@ -8,7 +8,8 @@ export async function GET(request: NextRequest) {
   const next = url.searchParams.get('next') ?? '/dashboard';
   const safeNext = next === '/auth/update-password'
     ? next
-    : next.startsWith('/dashboard') && !next.startsWith('//') ? next : '/dashboard';
+    : next === '/add-listing' ? next
+      : next === '/dashboard' || next.startsWith('/dashboard/') ? next : '/dashboard';
 
   if (!code) {
     url.pathname = '/login'; url.search = ''; url.searchParams.set('reason', 'oauth');

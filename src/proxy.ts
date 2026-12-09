@@ -30,6 +30,13 @@ export async function proxy(request: NextRequest) {
       return redirect;
     }
 
+    if (profile.role === 'member' && request.nextUrl.pathname.startsWith('/dashboard/my-listings')) {
+      const url = request.nextUrl.clone();
+      url.pathname = '/add-listing';
+      url.search = '';
+      return NextResponse.redirect(url);
+    }
+
     const admin = profile.role === 'admin';
     const p = permissions as Record<string, boolean | null> | null;
     const canCarsSale = Boolean(p && ['cars_sale_view','cars_sale_create','cars_sale_update','cars_sale_delete'].some((key) => p[key] === true));
