@@ -108,8 +108,13 @@ export function AuthForm({ mode, notice, next: redirectTarget }: { mode: Mode; n
       const requested = redirectTarget ?? new URLSearchParams(window.location.search).get('next');
       const safeNext = safeAuthTarget(requested) ?? '/';
       const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
-      const { error: authError } = await createClient().auth.signInWithOAuth({ provider: 'google', options: { redirectTo, queryParams: { prompt: 'select_account' } } });
+      const { data, error: authError } = await createClient().auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo, queryParams: { prompt: 'select_account' }, skipBrowserRedirect: true },
+      });
       if (authError) throw new Error('google');
+      if (!data.url) throw new Error('google');
+      window.location.assign(data.url);
     } catch {
       setError(t('تعذر بدء تسجيل الدخول باستخدام Google. تأكد من إعداد مزود Google في Supabase.','Could not start Google sign-in. Check that the Google provider is configured in Supabase.'));
       setBusy(false);

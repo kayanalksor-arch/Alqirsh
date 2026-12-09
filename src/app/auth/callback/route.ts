@@ -10,10 +10,16 @@ export async function GET(request: NextRequest) {
     ? next
     : next === '/add-listing' ? next
       : next === '/dashboard' || next.startsWith('/dashboard/') ? next : '/dashboard';
+  const redirectToLogin = () => {
+    url.pathname = '/login';
+    url.search = '';
+    url.searchParams.set('reason', 'oauth');
+    if (safeNext !== '/dashboard') url.searchParams.set('next', safeNext);
+    return NextResponse.redirect(url);
+  };
 
   if (!code) {
-    url.pathname = '/login'; url.search = ''; url.searchParams.set('reason', 'oauth');
-    return NextResponse.redirect(url);
+    return redirectToLogin();
   }
 
   const cookieStore = await cookies();
@@ -23,11 +29,10 @@ export async function GET(request: NextRequest) {
       setAll: (items) => items.forEach(({ name, value, options }) => cookieStore.set(name, value, options)),
     },
   });
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error) {
-    url.pathname = '/login'; url.search = ''; url.searchParams.set('reason', 'oauth');
-    return NextResponse.redirect(url);
-  }
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+  if (error || !data.session || !data.user) return redirectToLogin();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user || user.id !== data.user.id) return redirectToLogin();
 
   url.pathname = safeNext === '/auth/update-password' ? safeNext : '/auth/continue';
   url.search = '';

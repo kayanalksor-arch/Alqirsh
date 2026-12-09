@@ -13,6 +13,7 @@ export async function GET(request: NextRequest) {
   const { data: { user } } = await db.auth.getUser();
   if (!user) {
     url.pathname = '/login'; url.search = '';
+    if (requestedSafe) url.searchParams.set('next', requestedSafe);
     return NextResponse.redirect(url);
   }
 
@@ -24,6 +25,7 @@ export async function GET(request: NextRequest) {
     await db.auth.signOut();
     url.pathname = '/login'; url.search = '';
     url.searchParams.set('reason', profile ? 'inactive' : 'unapproved');
+    if (requestedSafe) url.searchParams.set('next', requestedSafe);
     return NextResponse.redirect(url);
   }
   // Records login time without deriving or granting access.
