@@ -42,7 +42,9 @@ export async function saveUserListing(form: FormData) {
     payload.bedrooms = numeric(form, 'bedrooms'); payload.bathrooms = numeric(form, 'bathrooms'); payload.floor = numeric(form, 'floor');
     payload.facade = optional(form, 'facade'); payload.map_url = optional(form, 'map_url');
   } else {
-    payload.listing_type = value(form, 'listing_type') === 'rent' ? 'rent' : 'sale';
+    const listingType = value(form, 'listing_type');
+    if (listingType !== 'rent' && listingType !== 'sale') throw new Error('حدد إذا كانت السيارة للبيع أو للإيجار.');
+    payload.listing_type = listingType;
     payload.brand = optional(form, 'brand'); payload.model = optional(form, 'model'); payload.variant = optional(form, 'variant');
     payload.year = numeric(form, 'year'); payload.condition = optional(form, 'condition') || 'used';
     payload.daily_price = numeric(form, 'daily_price'); payload.weekly_price = numeric(form, 'weekly_price'); payload.monthly_price = numeric(form, 'monthly_price');
